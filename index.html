@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVOLVE AI</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #10131b;
+  color: #f2f4f8;
+  font-family: sans-serif;
+}
+h1 { color: #75a7ff; }
+.card {
+  background: #1d2432;
+  padding: 16px;
+  border-radius: 14px;
+  margin: 14px 0;
+}
+input, textarea, select, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border-radius: 8px;
+  border: 1px solid #48536a;
+  background: #101722;
+  color: white;
+  font-size: 16px;
+}
+button {
+  background: #3978e8;
+  border: none;
+  font-weight: bold;
+}
+.entry {
+  border-bottom: 1px solid #48536a;
+  padding: 12px 0;
+}
+small { color: #aab6ca; }
+</style>
+</head>
+<body>
+
+<h1>EVOLVE AI</h1>
+<p>自分の知識から成長する学習システム</p>
+
+<div class="card">
+  <h2>知識を登録</h2>
+  <input id="title" placeholder="知識のタイトル">
+  <textarea id="content" rows="4"
+    placeholder="学んだことを書いてください"></textarea>
+  <select id="confidence">
+    <option value="低">自信：低い</option>
+    <option value="中" selected>自信：普通</option>
+    <option value="高">自信：高い</option>
+  </select>
+  <button onclick="addKnowledge()">知識を保存</button>
+</div>
+
+<div class="card">
+  <h2>学習エンジン</h2>
+  <p id="count">保存した知識：0件</p>
+  <button onclick="generateNext()">次の学習テーマを考える</button>
+  <p id="suggestion">まだ学習データがありません。</p>
+</div>
+
+<div class="card">
+  <h2>知識データベース</h2>
+  <div id="knowledgeList">データはありません。</div>
+</div>
+
+<div class="card">
+  <h2>バックアップ</h2>
+  <button onclick="backup()">知識をファイルに保存</button>
+</div>
+
+<script>
+let knowledge = [];
+
+try {
+  knowledge = JSON.parse(
+    localStorage.getItem("evolveKnowledge") || "[]"
+  );
+} catch (e) {
+  knowledge = [];
+}
+
+function saveData() {
+  localStorage.setItem(
+    "evolveKnowledge",
+    JSON.stringify(knowledge)
+  );
+  showKnowledge();
+}
+
+function addKnowledge() {
+  const title = document.getElementById("title").value.trim();
+  const content = document.getElementById("content").value.trim();
+  const confidence = document.getElementById("confidence").value;
+
+  if (!title || !content) {
+    alert("タイトルと内容を入力してください。");
+    return;
+  }
+
+  knowledge.unshift({
+    title,
+    content,
+    confidence,
+    date: new Date().toLocaleString("ja-JP")
+  });
+
+  saveData();
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
+}
+
+function showKnowledge() {
+  document.getElementById("count").textContent =
+    "保存した知識：" + knowledge.length + "件";
+
+  const list = document.getElementById("knowledgeList");
+
+  if (knowledge.length === 0) {
+    list.textContent = "データはありません。";
+    return;
+  }
+
+  list.replaceChildren();
+
+  knowledge.forEach(item => {
+    const entry = document.createElement("div");
+    entry.className = "entry";
+
+    const heading = document.createElement("strong");
+    heading.textContent = item.title;
+
+    const detail = document.createElement("p");
+    detail.textContent = item.content;
+
+    const info = document.createElement("small");
+    info.textContent =
+      item.date + " / 自信：" + item.confidence;
+
+    entry.append(heading, detail, info);
+    list.appendChild(entry);
+  });
+}
+
+function generateNext() {
+  const output = document.getElementById("suggestion");
+
+  if (knowledge.length === 0) {
+    output.textContent = "まずは知識を1件登録してください。";
+    return;
+  }
+
+  const item = knowledge[0];
+
+  output.textContent =
+    "次の学習テーマ候補：「" + item.title +
+    "」について、別の資料でも調べてみましょう。" +
+    " 今の知識が正しいか、根拠を確認するのがおすすめです。";
+}
+
+function backup() {
+  const data = JSON.stringify(knowledge, null, 2);
+  const blob = new Blob([data], {
+    type: "application/json"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "evolve-ai-backup.json";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+showKnowledge();
+</script>
+
+</body>
+</html>
